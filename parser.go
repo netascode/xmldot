@@ -331,9 +331,10 @@ func extractTextContent(content string) string {
 		c := content[i]
 		if c == '<' {
 			inTag = true
-		} else if c == '>' {
+		} else if c == '>' && inTag {
 			inTag = false
 		} else if !inTag {
+			// A '>' outside a tag is text: XML does not require it to be escaped
 			result.WriteByte(c)
 		}
 	}
@@ -360,13 +361,14 @@ func extractDirectTextOnly(content string) string {
 				// Opening tag (not comment or PI)
 				depth++
 			}
-		} else if c == '>' {
+		} else if c == '>' && inTag {
 			// Check for self-closing tag
 			if i > 0 && content[i-1] == '/' {
 				depth--
 			}
 			inTag = false
 		} else if !inTag && depth == 0 {
+			// A '>' outside a tag is text: XML does not require it to be escaped
 			// Only collect text when not inside a nested element
 			result.WriteByte(c)
 		}
