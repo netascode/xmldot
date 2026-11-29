@@ -265,6 +265,34 @@ func TestGet_XMLEscaping(t *testing.T) {
 	}
 }
 
+// A literal '>' in text content is valid XML (only '<' and '&' must be escaped)
+// and must be returned unchanged. Some NETCONF servers send it unescaped.
+func TestGet_UnescapedGreaterThan(t *testing.T) {
+	tests := []struct {
+		name string
+		xml  string
+		path string
+		want string
+	}{
+		{"leaf", `<root><text>uplink -> FW01</text></root>`, "root.text", "uplink -> FW01"},
+		{"leaf with escaped lt", `<root><text>a &amp; &lt;b></text></root>`, "root.text", "a & <b>"},
+		{"trailing", `<root><text>a></text></root>`, "root.text", "a>"},
+		{"only gt", `<root><text>></text></root>`, "root.text", ">"},
+		{"element with children", `<root><item>x -> y<child>c</child></item></root>`, "root.item", "x -> yc"},
+		{"direct text", `<root><item>x -> y<child>c</child></item></root>`, "root.item.%", "x -> y"},
+		{"array element", `<root><v>a > b</v><v>c</v></root>`, "root.v.0", "a > b"},
+		{"self-closing sibling", `<root><item>p > q<empty/></item></root>`, "root.item.%", "p > q"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := Get(tt.xml, tt.path).String(); got != tt.want {
+				t.Errorf("Get(%q) = %q, want %q", tt.path, got, tt.want)
+			}
+		})
+	}
+}
+
 // Test malformed XML (graceful handling)
 func TestGet_MalformedXML(t *testing.T) {
 	tests := []struct {

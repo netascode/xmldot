@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Literal `>` in text content**: `Get` and `Result` dropped every unescaped `>` from text content (`<a>x -> y</a>` returned `x - y`). XML requires only `<` and `&` to be escaped in text, and some NETCONF servers, including IOS-XE, send `>` unescaped. A `>` now ends a tag only inside one.
+
 ## [0.6.0] - 2026-10-21
 
 ### Changed
